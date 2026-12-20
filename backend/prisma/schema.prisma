@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PlaceCategory {
+  BUS_STAND
+  METRO_STATION
+  RAILWAY_STATION
+  AIRPORT
+  COLLEGE
+  HOSPITAL
+  MALL
+  IT_PARK
+  AREA_HUB
+  AUTO_STAND
+  PARKING
+  BICYCLE_DOCK
+  LANDMARK
+}
+
+enum DataStatusBadge {
+  LIVE_GPS
+  RECENTLY_UPDATED
+  SCHEDULED
+  ESTIMATED_FARE
+  LIVE_TRACKING_UNAVAILABLE
+}
+
+enum OperatorClassification {
+  GOVERNMENT
+  PUBLIC_UTILITY
+  PRIVATE_AGGREGATOR
+}
+
+model Place {
+  id                   String        @id @default(cuid())
+  slug                 String        @unique
+  name                 String
+  localNames           Json?
+  category             PlaceCategory
+  lat                  Float
+  lng                  Float
+  address              String
+  area                 String
+  pincode              String?
+  wheelchairAccessible Boolean       @default(false)
+  isTransitHub         Boolean       @default(false)
+  metroLines           String[]      @default([])
+  facilities           Json?
+  metadata             Json?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([category])
+  @@index([area])
+  @@index([name])
+}
+
+model Corridor {
+  id              String          @id @default(cuid())
+  code            String          @unique
+  name            String
+  operatorCode    String
+  serviceType     String
+  originName      String
+  destinationName String
+  originLat       Float
+  originLng       Float
+  destLat         Float
+  destLng         Float
+  stops           Json
+  fareMin         Float
+  fareMax         Float
+  fareFormula     Json?
+  frequencyMins   Int?
+  operatingHours  String?
+  distanceKm      Float?
+  isPreset        Boolean         @default(false)
+  stepFree        Boolean         @default(false)
+  statusBadge     DataStatusBadge @default(SCHEDULED)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([operatorCode])
+  @@index([isPreset])
+}
+
+model TransportOperator {
+  id             String                 @id @default(cuid())
+  code           String                 @unique
+  name           String
+  shortName      String
+  classification OperatorClassification
+  helpline       String?
+  emergencyPhone String?
+  website        String?
+  fareStructure  Json
+  corridorsNote  String?
+  description    String
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+}
+
+model VehicleTelemetry {
+  id                 String          @id @default(cuid())
+  registrationNumber String          @unique
+  operatorCode       String
+  corridorCode       String
+  vehicleType        String
+  direction          String
+  currentLat         Float?
+  currentLng         Float?
+  speedKmh           Float?
+  nextStop           String?
+  etaMinutes         Int?
+  gpsStatus          DataStatusBadge @default(LIVE_TRACKING_UNAVAILABLE)
+  isStepFree         Boolean         @default(false)
+  occupancy          String?
+  sourceNote         String?
+  lastUpdatedAt      DateTime        @default(now())
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([operatorCode])
+  @@index([corridorCode])
+  @@index([gpsStatus])
+}
+
+model UserPreference {
+  id                 String   @id @default(cuid())
+  clientId           String   @unique
+  language           String   @default("en")
+  mapEngine          String   @default("LEAFLET_OSM")
+  largeText          Boolean  @default(false)
+  highContrast       Boolean  @default(false)
+  stepFreeOnly       Boolean  @default(false)
+  audioAnnouncements Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model TripLog {
+  id                 String          @id @default(cuid())
+  clientId           String
+  originName         String
+  originLat          Float
+  originLng          Float
+  destName           String
+  destLat            Float
+  destLng            Float
+  mode               String
+  corridorCode       String?
+  roadDistanceKm     Float
+  straightDistanceKm Float
+  durationMins       Int
+  fareInr            Float
+  fareStatus         DataStatusBadge @default(ESTIMATED_FARE)
+  co2EmissionKg      Float
+  co2SavedKg         Float
+  moneySavedInr      Float
+  completedAt        DateTime        @default(now())
+
+  @@index([clientId])
+  @@index([completedAt])
+}
+
+model EcoStats {
+  id              String   @id @default(cuid())
+  clientId        String   @unique
+  tripsTaken      Int      @default(0)
+  totalDistanceKm Float    @default(0)
+  co2SavedKg      Float    @default(0)
+  moneySavedInr   Float    @default(0)
+  ecoScore        Int      @default(0)
+  badges          Json     @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SosAlert {
+  id         String   @id @default(cuid())
+  clientId   String
+  lat        Float?
+  lng        Float?
+  nearestHub String?
+  notes      String?
+  status     String   @default("LOGGED")
+  createdAt  DateTime @default(now())
+
+  @@index([clientId])
+}
