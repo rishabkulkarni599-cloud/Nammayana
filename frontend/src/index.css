@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light-first Design Tokens for NammaYana */
+:root,
+[data-theme="rapido-yellow"] {
+  --ny-bg: #f8fafc;
+  --ny-bg-tint: #fffdf0;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #f4f4f5;
+  --ny-text: #111827;
+  --ny-text-muted: #4b5563;
+  --ny-border: #e5e7eb;
+  --ny-primary: #ffd400;
+  --ny-primary-hover: #f5c400;
+  --ny-primary-text: #111827;
+  --ny-accent: #18181b;
+  --ny-accent-soft: #fef9c3;
+  --ny-accent-text: #854d0e;
+  --ny-header-bg: #ffffff;
+  --ny-header-text: #111827;
+  --ny-header-border: #e5e7eb;
+  --ny-route-line: #18181b;
+  --ny-route-casing: #ffd400;
+}
+
+[data-theme="eco-emerald"] {
+  --ny-bg: #f4fbf7;
+  --ny-bg-tint: #ecfdf5;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #f0fdf4;
+  --ny-text: #0f172a;
+  --ny-text-muted: #475569;
+  --ny-border: #d1fae5;
+  --ny-primary: #059669;
+  --ny-primary-hover: #047857;
+  --ny-primary-text: #ffffff;
+  --ny-accent: #0d9488;
+  --ny-accent-soft: #d1fae5;
+  --ny-accent-text: #065f46;
+  --ny-header-bg: #ffffff;
+  --ny-header-text: #0f172a;
+  --ny-header-border: #d1fae5;
+  --ny-route-line: #059669;
+  --ny-route-casing: #064e3b;
+}
+
+[data-theme="namma-metro"] {
+  --ny-bg: #f8f7ff;
+  --ny-bg-tint: #f3e8ff;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #f5f3ff;
+  --ny-text: #0f172a;
+  --ny-text-muted: #475569;
+  --ny-border: #e9d5ff;
+  --ny-primary: #7c3aed;
+  --ny-primary-hover: #6d28d9;
+  --ny-primary-text: #ffffff;
+  --ny-accent: #0d9488;
+  --ny-accent-soft: #ccfbf1;
+  --ny-accent-text: #115e59;
+  --ny-header-bg: #ffffff;
+  --ny-header-text: #0f172a;
+  --ny-header-border: #e9d5ff;
+  --ny-route-line: #7c3aed;
+  --ny-route-casing: #0d9488;
+}
+
+[data-theme="bengaluru-sunset"] {
+  --ny-bg: #fffaf5;
+  --ny-bg-tint: #ffedd5;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #fff7ed;
+  --ny-text: #1e293b;
+  --ny-text-muted: #475569;
+  --ny-border: #fed7aa;
+  --ny-primary: #ea580c;
+  --ny-primary-hover: #c2410c;
+  --ny-primary-text: #ffffff;
+  --ny-accent: #f59e0b;
+  --ny-accent-soft: #fef3c7;
+  --ny-accent-text: #92400e;
+  --ny-header-bg: #ffffff;
+  --ny-header-text: #1e293b;
+  --ny-header-border: #fed7aa;
+  --ny-route-line: #ea580c;
+  --ny-route-casing: #7c2d12;
+}
+
+[data-theme="midnight-dark"] {
+  --ny-bg: #0b1120;
+  --ny-bg-tint: #111827;
+  --ny-surface: #111827;
+  --ny-surface-muted: #1e293b;
+  --ny-text: #f8fafc;
+  --ny-text-muted: #94a3b8;
+  --ny-border: #1e293b;
+  --ny-primary: #38bdf8;
+  --ny-primary-hover: #0ea5e9;
+  --ny-primary-text: #0b1120;
+  --ny-accent: #facc15;
+  --ny-accent-soft: #1e293b;
+  --ny-accent-text: #38bdf8;
+  --ny-header-bg: #0f172a;
+  --ny-header-text: #f8fafc;
+  --ny-header-border: #1e293b;
+  --ny-route-line: #38bdf8;
+  --ny-route-casing: #1e3a8a;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+    background-color: var(--ny-bg);
+    color: var(--ny-text);
+  }
+}
+
+.ny-surface {
+  background-color: var(--ny-surface);
+  border-color: var(--ny-border);
+  color: var(--ny-text);
+}
+
+.ny-muted {
+  background-color: var(--ny-surface-muted);
+  color: var(--ny-text-muted);
+}
+
+.ny-btn-primary {
+  background-color: var(--ny-primary);
+  color: var(--ny-primary-text);
+}
+
+.ny-btn-primary:hover {
+  background-color: var(--ny-primary-hover);
+}
+
+.leaflet-container {
+  font-family: 'Inter', system-ui, sans-serif;
+  z-index: 1;
+}
