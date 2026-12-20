@@ -196,7 +196,7 @@ export const TransitMap: React.FC<TransitMapProps> = ({
     <div className="relative overflow-hidden rounded-2xl border border-[var(--ny-border)] bg-[var(--ny-surface)] shadow-sm">
       <div
         ref={mapContainerRef}
-        className={`w-full ${tall ? 'h-[500px] sm:h-[600px]' : 'h-[340px] sm:h-[430px]'} ${
+        className={`w-full ${tall ? 'h-[calc(100dvh-230px)] min-h-[420px] sm:h-[620px]' : 'h-[300px] sm:h-[420px] lg:h-[500px]'} ${
           pickMode ? 'cursor-crosshair' : ''
         }`}
       />
@@ -220,7 +220,7 @@ export const TransitMap: React.FC<TransitMapProps> = ({
       </div>
 
       {/* Top-Right Tile Source Pill */}
-      <div className="absolute right-3 top-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-xs">
+      <div className="absolute right-3 top-3 z-[400] hidden rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-xs sm:block">
         {tileProvider === 'voyager' ? 'CartoDB Voyager' : 'OpenStreetMap'}
       </div>
 

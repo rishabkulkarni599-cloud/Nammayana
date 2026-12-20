@@ -128,7 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </button>
 
-            <div className="hidden items-center gap-1.5 rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface-muted)] px-2.5 py-1 sm:flex">
+            <div className="hidden items-center gap-1.5 rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface-muted)] px-2.5 py-1 xl:flex">
               <span className="text-[11px] font-bold text-[var(--ny-text-muted)]">Hub:</span>
               <select
                 aria-label="Select Bengaluru Hub"
@@ -312,8 +312,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Clean Light Sub-Header Strip: Deep Views + Preset Corridors */}
         <div className="border-t border-[var(--ny-border)] bg-[var(--ny-bg-tint)] px-3 py-1.5 sm:px-5">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 text-[11px]">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
               <span className="shrink-0 font-extrabold uppercase tracking-wider text-[var(--ny-text-muted)]">
                 Quick Corridors:
               </span>
@@ -354,7 +354,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       {/* Scrollable Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ny-border)] bg-[var(--ny-surface)]/95 text-[var(--ny-text-muted)] backdrop-blur-md lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ny-border)] bg-[var(--ny-surface)]/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-[var(--ny-text-muted)] backdrop-blur-md lg:hidden">
         <div className="flex overflow-x-auto px-1 py-1">
           {mobileTabs.map((item) => {
             const isActive = item.id !== 'settings' && activeTab === item.id;

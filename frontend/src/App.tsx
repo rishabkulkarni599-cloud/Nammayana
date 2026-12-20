@@ -354,10 +354,10 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-5">
+      <main className="mx-auto w-full max-w-[1440px] px-3 pt-4 sm:px-5">
         {activeTab === 'home' && (
           <div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
-            <div className="order-2 lg:order-1">
+            <div className="order-2 min-w-0 lg:order-1">
               <RoutePlanner
                 language={language}
                 voiceMuted={voiceMuted}
@@ -383,7 +383,7 @@ export function App() {
               />
             </div>
 
-            <div className="order-1 space-y-4 lg:sticky lg:top-28 lg:order-2">
+            <div className="order-1 min-w-0 space-y-4 lg:sticky lg:top-28 lg:order-2">
               <TransitMap
                 origin={origin}
                 destination={destination}
