@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Compass, LocateFixed, Minus, Plus } from 'lucide-react';
+
+maplibregl.setWorkerUrl(workerUrl);
 import { fetchNearbyPlaces } from '../services/api';
 import type {
   CoordinatesPoint,
