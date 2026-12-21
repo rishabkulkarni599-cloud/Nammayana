@@ -1,9 +1,12 @@
 export type ThemeId =
   | 'rapido-yellow'
+  | 'light'
+  | 'midnight-dark'
+  | 'system'
+  | 'ocean-blue'
   | 'eco-emerald'
   | 'namma-metro'
-  | 'bengaluru-sunset'
-  | 'midnight-dark';
+  | 'minimal-grey';
 
 export interface ThemeConfig {
   id: ThemeId;
@@ -19,38 +22,59 @@ export const DEFAULT_THEME_ID: ThemeId = 'rapido-yellow';
 export const THEMES: ThemeConfig[] = [
   {
     id: 'rapido-yellow',
-    name: 'Rapido Yellow',
-    subtitle: 'Bright yellow, crisp white & charcoal',
+    name: 'LocalPulse Yellow',
+    subtitle: 'Warm yellow, cream & bold ink borders',
     isDark: false,
-    previewColors: ['#FFD400', '#FFFFFF', '#18181B'],
+    previewColors: ['#FFCC29', '#FFF8EB', '#18132B'],
   },
   {
-    id: 'eco-emerald',
-    name: 'Eco Emerald',
-    subtitle: 'Fresh green, white & subtle mint',
+    id: 'light',
+    name: 'Light',
+    subtitle: 'Clean crisp white & slate contrast',
     isDark: false,
-    previewColors: ['#059669', '#F2FBF6', '#0F172A'],
-  },
-  {
-    id: 'namma-metro',
-    name: 'Namma Metro',
-    subtitle: 'Purple, teal & clean white',
-    isDark: false,
-    previewColors: ['#7C3AED', '#0D9488', '#FFFFFF'],
-  },
-  {
-    id: 'bengaluru-sunset',
-    name: 'Bengaluru Sunset',
-    subtitle: 'Warm amber, orange, slate & white',
-    isDark: false,
-    previewColors: ['#EA580C', '#F59E0B', '#FFFFFF'],
+    previewColors: ['#FFFFFF', '#F8FAFC', '#18132B'],
   },
   {
     id: 'midnight-dark',
-    name: 'Midnight Dark',
-    subtitle: 'Optional low-light dark theme',
+    name: 'Dark',
+    subtitle: 'Low-light navy & electric sky accents',
     isDark: true,
-    previewColors: ['#0F172A', '#1E293B', '#38BDF8'],
+    previewColors: ['#0B1120', '#1E293B', '#38BDF8'],
+  },
+  {
+    id: 'system',
+    name: 'System Default',
+    subtitle: 'Matches your device light/dark preference',
+    isDark: false,
+    previewColors: ['#FFCC29', '#0B1120', '#2B50EC'],
+  },
+  {
+    id: 'ocean-blue',
+    name: 'Ocean Blue',
+    subtitle: 'Calm cobalt, sky tint & deep navy',
+    isDark: false,
+    previewColors: ['#2563EB', '#EFF6FF', '#0F172A'],
+  },
+  {
+    id: 'eco-emerald',
+    name: 'Emerald Green',
+    subtitle: 'Fresh green, mint tint & charcoal',
+    isDark: false,
+    previewColors: ['#059669', '#ECFDF5', '#0F172A'],
+  },
+  {
+    id: 'namma-metro',
+    name: 'Purple',
+    subtitle: 'Namma Metro purple & teal accents',
+    isDark: false,
+    previewColors: ['#7C3AED', '#F3E8FF', '#0D9488'],
+  },
+  {
+    id: 'minimal-grey',
+    name: 'Minimal Grey',
+    subtitle: 'Subtle monochrome zinc & white',
+    isDark: false,
+    previewColors: ['#52525B', '#F4F4F5', '#18181B'],
   },
 ];
 
@@ -69,10 +93,16 @@ export function loadSavedTheme(): ThemeId {
 export function applyThemeToDocument(themeId: ThemeId): void {
   const config = THEMES.find((t) => t.id === themeId) || THEMES[0];
   const root = document.documentElement;
-  root.setAttribute('data-theme', config.id);
-  root.classList.toggle('dark', config.isDark);
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const resolvedId = themeId === 'system' ? (prefersDark ? 'midnight-dark' : 'light') : config.id;
+  const isDark = resolvedId === 'midnight-dark';
+
+  root.setAttribute('data-theme', resolvedId);
+  root.classList.toggle('dark', isDark);
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, config.id);
+    localStorage.setItem(THEME_STORAGE_KEY, themeId);
   } catch {
     // ignore storage failures
   }

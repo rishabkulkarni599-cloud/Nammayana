@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
+import * as maplibregl from 'maplibre-gl';
+import { Compass, LocateFixed, Minus, Plus } from 'lucide-react';
 import { fetchNearbyPlaces } from '../services/api';
-import type { CoordinatesPoint, NearbyPlace, RouteOption, RoutePlanResponse } from '../types/transit';
+import type {
+  CoordinatesPoint,
+  NearbyPlace,
+  RouteOption,
+  RoutePlanResponse,
+} from '../types/transit';
 
 interface TransitMapProps {
   origin: CoordinatesPoint | null;
@@ -13,9 +19,10 @@ interface TransitMapProps {
   tall?: boolean;
 }
 
-const OSM_STANDARD_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const CARTO_VOYAGER_TILES =
-  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const OPENFREEMAP_LIBERTY_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const ROUTE_SOURCE_ID = 'nammayana-route-source';
+const ROUTE_CASING_LAYER_ID = 'nammayana-route-casing';
+const ROUTE_LINE_LAYER_ID = 'nammayana-route-line';
 
 export const TransitMap: React.FC<TransitMapProps> = ({
   origin,
@@ -27,14 +34,15 @@ export const TransitMap: React.FC<TransitMapProps> = ({
   tall = false,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
   const pickModeRef = useRef(pickMode);
   const onMapPickRef = useRef(onMapPick);
 
+  const [mapReady, setMapReady] = useState(false);
+  const [is3D, setIs3D] = useState(true);
   const [layerFilter, setLayerFilter] = useState<'ALL' | 'METRO' | 'BMTC'>('ALL');
   const [nearbyStops, setNearbyStops] = useState<NearbyPlace[]>([]);
-  const [tileProvider, setTileProvider] = useState<'osm' | 'voyager'>('osm');
 
   pickModeRef.current = pickMode;
   onMapPickRef.current = onMapPick;
@@ -42,252 +50,366 @@ export const TransitMap: React.FC<TransitMapProps> = ({
   useEffect(() => {
     const centerLat = origin?.lat ?? 12.9716;
     const centerLng = origin?.lng ?? 77.5946;
-    fetchNearbyPlaces(centerLat, centerLng, { radiusKm: 8, limit: 24 })
+    fetchNearbyPlaces(centerLat, centerLng, { radiusKm: 8, limit: 20 })
       .then(setNearbyStops)
       .catch(() => {});
   }, [origin?.lat, origin?.lng]);
 
+  // Initialize MapLibre GL 3D Map with OpenFreeMap Liberty style
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    const map = L.map(mapContainerRef.current, {
-      center: [12.9716, 77.5946],
-      zoom: 12,
-      zoomControl: true,
+    const initialLng = origin?.lng ?? 77.5946;
+    const initialLat = origin?.lat ?? 12.9716;
+
+    const map = new maplibregl.Map({
+      container: mapContainerRef.current,
+      style: OPENFREEMAP_LIBERTY_STYLE,
+      center: [initialLng, initialLat],
+      zoom: 12.8,
+      pitch: 48,
+      bearing: -12,
+      attributionControl: { compact: true },
     });
 
-    // Use OpenStreetMap standard tiles by default (clean roads/landmarks, zero API-key watermark)
-    const osmLayer = L.tileLayer(OSM_STANDARD_TILES, {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    });
+    map.on('load', () => {
+      // Add 3D building extrusion layer if source exists
+      const style = map.getStyle();
+      const layers = style?.layers ?? [];
+      const labelLayerId = layers.find(
+        (l: maplibregl.LayerSpecification) =>
+          l.type === 'symbol' &&
+          (l.layout as Record<string, unknown> | undefined)?.['text-field']
+      )?.id;
 
-    let switchedToFallback = false;
-    osmLayer.on('tileerror', () => {
-      if (!switchedToFallback) {
-        switchedToFallback = true;
-        setTileProvider('voyager');
-        map.removeLayer(osmLayer);
-        L.tileLayer(CARTO_VOYAGER_TILES, {
-          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-          subdomains: 'abcd',
-          maxZoom: 20,
-        }).addTo(map);
+      if (map.getSource('openmaptiles') && !map.getLayer('nammayana-3d-buildings')) {
+        map.addLayer(
+          {
+            id: 'nammayana-3d-buildings',
+            source: 'openmaptiles',
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 14,
+            paint: {
+              'fill-extrusion-color': '#e7dfc9',
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.85,
+            },
+          },
+          labelLayerId
+        );
       }
+
+      setMapReady(true);
     });
 
-    osmLayer.addTo(map);
-
-    const group = L.layerGroup().addTo(map);
-
-    map.on('click', (e: L.LeafletMouseEvent) => {
+    map.on('click', (e: maplibregl.MapMouseEvent) => {
       if (pickModeRef.current) {
-        onMapPickRef.current(e.latlng.lat, e.latlng.lng);
+        onMapPickRef.current(e.lngLat.lat, e.lngLat.lng);
       }
     });
 
     mapRef.current = map;
-    layerGroupRef.current = group;
 
     return () => {
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current = [];
       map.remove();
       mapRef.current = null;
-      layerGroupRef.current = null;
+      setMapReady(false);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Render route GeoJSON line and custom HTML markers
   useEffect(() => {
     const map = mapRef.current;
-    const group = layerGroupRef.current;
-    if (!map || !group) return;
+    if (!map || !mapReady) return;
 
-    group.clearLayers();
-    const bounds = L.latLngBounds([]);
+    // 1. Update route line
+    const routeCoords = routePlan?.geometry?.coordinates ?? [];
+    const routeGeoJson: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features:
+        routeCoords.length > 1
+          ? [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: {
+                  type: 'LineString',
+                  coordinates: routeCoords,
+                },
+              },
+            ]
+          : [],
+    };
 
-    // Draw exact road route polyline returned by POST /api/routes/plan
-    if (routePlan?.geometry?.coordinates?.length) {
-      const latLngs: [number, number][] = routePlan.geometry.coordinates.map(([lng, lat]) => [
-        lat,
-        lng,
-      ]);
+    const existingSource = map.getSource(ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+    if (existingSource) {
+      existingSource.setData(routeGeoJson);
+    } else {
+      map.addSource(ROUTE_SOURCE_ID, {
+        type: 'geojson',
+        data: routeGeoJson,
+      });
 
-      // High-contrast casing + primary road route
-      L.polyline(latLngs, {
-        color: '#111827',
-        weight: 8,
-        opacity: 0.78,
-        lineJoin: 'round',
-      }).addTo(group);
+      map.addLayer({
+        id: ROUTE_CASING_LAYER_ID,
+        type: 'line',
+        source: ROUTE_SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#18132B',
+          'line-width': 9,
+          'line-opacity': 0.9,
+        },
+      });
 
-      L.polyline(latLngs, {
-        color: routePlan.distanceMetrics.isFallback ? '#f59e0b' : '#2563eb',
-        weight: 4.5,
-        opacity: 0.95,
-        dashArray: routePlan.distanceMetrics.isFallback ? '8, 8' : undefined,
-        lineJoin: 'round',
-      }).addTo(group);
-
-      latLngs.forEach((pt) => bounds.extend(pt));
+      map.addLayer({
+        id: ROUTE_LINE_LAYER_ID,
+        type: 'line',
+        source: ROUTE_SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#2B50EC',
+          'line-width': 5,
+        },
+      });
     }
 
-    // Transit stop markers
+    // 2. Clear previous markers
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    const bounds = new maplibregl.LngLatBounds();
+    let hasBounds = false;
+
+    routeCoords.forEach(([lng, lat]) => {
+      bounds.extend([lng, lat]);
+      hasBounds = true;
+    });
+
+    // 3. Nearby transit stop markers
     for (const stop of nearbyStops) {
       const isMetro = stop.category === 'METRO_STATION';
       const isBus = stop.category === 'BUS_STAND';
       if (layerFilter === 'METRO' && !isMetro) continue;
       if (layerFilter === 'BMTC' && !isBus) continue;
-      if (!isMetro && !isBus && layerFilter !== 'ALL') continue;
 
-      const bg = isMetro ? '#7c3aed' : isBus ? '#0284c7' : '#d97706';
-      const letter = isMetro ? 'M' : isBus ? 'B' : 'R';
-      const icon = L.divIcon({
-        className: 'nammayana-stop-pin',
-        html: `<div style="width:20px;height:20px;border-radius:6px;background:${bg};color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${letter}</div>`,
-        iconSize: [20, 20],
-        iconAnchor: [10, 10],
-      });
-      L.marker([stop.lat, stop.lng], { icon })
-        .bindPopup(
-          `<strong>${stop.name}</strong><br/>${stop.category.replace(/_/g, ' ')} · ${stop.distanceKm} km`
-        )
-        .addTo(group);
+      const el = document.createElement('div');
+      el.className = 'snap-pin-wrap';
+      const emoji = isMetro ? '🚇' : isBus ? '🚌' : '📍';
+      const bg = isMetro ? '#6D28D9' : isBus ? '#2B50EC' : '#FF5A36';
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:9999px;background:#ffffff;border:2px solid #18132B;box-shadow:2px 2px 0px #18132B;font-size:10px;font-weight:800;color:#18132B;white-space:nowrap;">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:9999px;background:${bg};color:#fff;font-size:9px;">${emoji}</span>
+        <span>${stop.name.split('(')[0].trim().slice(0, 18)}</span>
+      </div>`;
+
+      const popup = new maplibregl.Popup({ offset: 18 }).setHTML(
+        `<div style="font-family:Inter,sans-serif;font-size:12px;color:#18132B;"><strong>${stop.name}</strong><br/><span style="color:#4E4765;">${stop.category.replace(/_/g, ' ')} · ${stop.distanceKm} km</span></div>`
+      );
+
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([stop.lng, stop.lat])
+        .setPopup(popup)
+        .addTo(map);
+      markersRef.current.push(marker);
     }
 
-    // Custom GREEN Pickup Marker
+    // 4. Origin (Pickup) marker
     if (origin) {
-      const pickupIcon = L.divIcon({
-        className: 'nammayana-pickup-marker',
-        html: `<div style="display:flex;flex-direction:column;align-items:center;">
-          <div style="padding:2px 6px;border-radius:9999px;background:#16a34a;color:#fff;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.35);white-space:nowrap;">PICKUP</div>
-          <div style="width:14px;height:14px;margin-top:2px;border-radius:9999px;background:#16a34a;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.4);"></div>
-        </div>`,
-        iconSize: [54, 36],
-        iconAnchor: [27, 29],
-      });
-      L.marker([origin.lat, origin.lng], { icon: pickupIcon })
-        .bindPopup(`<strong>Pickup (Green)</strong><br/>${origin.name}<br/>${origin.lat.toFixed(5)}, ${origin.lng.toFixed(5)}`)
-        .addTo(group);
-      bounds.extend([origin.lat, origin.lng]);
+      const el = document.createElement('div');
+      el.className = 'snap-pin-wrap is-selected';
+      el.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="padding:3px 10px;border-radius:9999px;background:#FFCC29;color:#18132B;font-size:10px;font-weight:800;border:2px solid #18132B;box-shadow:2px 2px 0px #18132B;white-space:nowrap;">🟢 START · ${origin.name.split('(')[0].trim().slice(0, 14)}</div>
+        <div style="width:12px;height:12px;margin-top:3px;border-radius:9999px;background:#16a34a;border:2.5px solid #18132B;"></div>
+      </div>`;
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([origin.lng, origin.lat])
+        .addTo(map);
+      markersRef.current.push(marker);
+      bounds.extend([origin.lng, origin.lat]);
+      hasBounds = true;
     }
 
-    // Custom RED Destination Marker
+    // 5. Destination (Drop) marker
     if (destination) {
-      const dropIcon = L.divIcon({
-        className: 'nammayana-drop-marker',
-        html: `<div style="display:flex;flex-direction:column;align-items:center;">
-          <div style="padding:2px 6px;border-radius:9999px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.35);white-space:nowrap;">DROP</div>
-          <div style="width:14px;height:14px;margin-top:2px;border-radius:9999px;background:#dc2626;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.4);"></div>
-        </div>`,
-        iconSize: [48, 36],
-        iconAnchor: [24, 29],
-      });
-      L.marker([destination.lat, destination.lng], { icon: dropIcon })
-        .bindPopup(`<strong>Destination (Red)</strong><br/>${destination.name}<br/>${destination.lat.toFixed(5)}, ${destination.lng.toFixed(5)}`)
-        .addTo(group);
-      bounds.extend([destination.lat, destination.lng]);
+      const el = document.createElement('div');
+      el.className = 'snap-pin-wrap is-selected';
+      el.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="padding:3px 10px;border-radius:9999px;background:#FF5A36;color:#ffffff;font-size:10px;font-weight:800;border:2px solid #18132B;box-shadow:2px 2px 0px #18132B;white-space:nowrap;">🏁 DROP · ${destination.name.split('(')[0].trim().slice(0, 14)}</div>
+        <div style="width:12px;height:12px;margin-top:3px;border-radius:9999px;background:#dc2626;border:2.5px solid #18132B;"></div>
+      </div>`;
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([destination.lng, destination.lat])
+        .addTo(map);
+      markersRef.current.push(marker);
+      bounds.extend([destination.lng, destination.lat]);
+      hasBounds = true;
     }
 
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [52, 52], maxZoom: 15 });
+    if (hasBounds) {
+      map.fitBounds(bounds, {
+        padding: { top: 72, bottom: 110, left: 48, right: 64 },
+        maxZoom: 14.8,
+        pitch: is3D ? 48 : 0,
+        duration: 700,
+      });
     }
-  }, [origin, destination, routePlan, nearbyStops, layerFilter]);
+  }, [mapReady, origin, destination, routePlan, nearbyStops, layerFilter, is3D]);
+
+  const handleToggle3D = () => {
+    const next = !is3D;
+    setIs3D(next);
+    mapRef.current?.easeTo({
+      pitch: next ? 52 : 0,
+      bearing: next ? -12 : 0,
+      duration: 500,
+    });
+  };
+
+  const handleResetNorth = () => {
+    mapRef.current?.easeTo({ bearing: 0, duration: 400 });
+  };
+
+  const handleLocateMe = () => {
+    if (origin && mapRef.current) {
+      mapRef.current.flyTo({
+        center: [origin.lng, origin.lat],
+        zoom: 14.5,
+        pitch: is3D ? 50 : 0,
+        duration: 700,
+      });
+    }
+  };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--ny-border)] bg-[var(--ny-surface)] shadow-sm">
+    <div className="snap-map-container relative">
       <div
         ref={mapContainerRef}
-        className={`w-full ${tall ? 'h-[calc(100dvh-230px)] min-h-[420px] sm:h-[620px]' : 'h-[300px] sm:h-[420px] lg:h-[500px]'} ${
-          pickMode ? 'cursor-crosshair' : ''
-        }`}
+        className={`w-full ${
+          tall ? 'h-[calc(100dvh-180px)] min-h-[460px]' : 'h-[360px] sm:h-[440px] lg:h-[520px]'
+        } ${pickMode ? 'cursor-crosshair' : ''}`}
       />
 
-      {/* Top-Left Transit Layer Filters */}
-      <div className="absolute left-3 top-3 z-[400] flex items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur-xs">
-        {(['ALL', 'METRO', 'BMTC'] as const).map((layer) => (
-          <button
-            key={layer}
-            type="button"
-            onClick={() => setLayerFilter(layer)}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-              layerFilter === layer
-                ? 'bg-slate-900 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            {layer === 'ALL' ? 'All Stops' : layer === 'METRO' ? 'Metro' : 'BMTC'}
-          </button>
-        ))}
+      {/* Top-Left 3D Snap Map Pill + Filter Pills */}
+      <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2">
+        <div className="nb-btn inline-flex items-center gap-1.5 rounded-full bg-[#FFCC29] px-3 py-1 text-[11px] font-extrabold text-[#18132B]">
+          <span>3D Snap Map</span>
+          <span className="hidden opacity-75 sm:inline">· Drag to spin</span>
+        </div>
+
+        <div className="flex items-center gap-1 rounded-full border-2 border-[#18132B] bg-white/95 p-0.5 shadow-[2px_2px_0px_#18132B]">
+          {(['ALL', 'METRO', 'BMTC'] as const).map((layer) => (
+            <button
+              key={layer}
+              type="button"
+              onClick={() => setLayerFilter(layer)}
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition ${
+                layerFilter === layer
+                  ? 'bg-[#18132B] text-[#FFCC29]'
+                  : 'text-[#18132B] hover:bg-[#FFF3D1]'
+              }`}
+            >
+              {layer === 'ALL' ? 'All' : layer === 'METRO' ? 'Metro' : 'BMTC'}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Top-Right Tile Source Pill */}
-      <div className="absolute right-3 top-3 z-[400] hidden rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-xs sm:block">
-        {tileProvider === 'voyager' ? 'CartoDB Voyager' : 'OpenStreetMap'}
+      {/* Top-Right Custom Map Controls */}
+      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={() => mapRef.current?.zoomIn()}
+          title="Zoom in"
+          className="nb-btn flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#18132B]"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => mapRef.current?.zoomOut()}
+          title="Zoom out"
+          className="nb-btn flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#18132B]"
+        >
+          <Minus className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleToggle3D}
+          title="Toggle 3D / 2D"
+          className={`nb-btn flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-extrabold ${
+            is3D ? 'bg-[#2B50EC] text-white' : 'bg-white text-[#18132B]'
+          }`}
+        >
+          {is3D ? '3D' : '2D'}
+        </button>
+        <button
+          type="button"
+          onClick={handleResetNorth}
+          title="Reset north"
+          className="nb-btn flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#18132B]"
+        >
+          <Compass className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          title="Focus start hub"
+          className="nb-btn flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFCC29] text-[#18132B]"
+        >
+          <LocateFixed className="h-4 w-4" />
+        </button>
       </div>
 
       {pickMode && (
-        <div className="pointer-events-none absolute inset-x-0 top-14 z-[400] flex justify-center px-3">
-          <div className="rounded-full bg-slate-900 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
-            Tap anywhere on map to set{' '}
-            <span className="text-yellow-300 uppercase">
-              {pickMode === 'origin' ? 'Pickup' : 'Destination'}
+        <div className="pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center px-3">
+          <div className="nb-card rounded-full bg-[#18132B] px-4 py-1.5 text-xs font-extrabold text-white">
+            Tap map to set{' '}
+            <span className="text-[#FFCC29] uppercase">
+              {pickMode === 'origin' ? 'Start' : 'Drop'}
             </span>
           </div>
         </div>
       )}
 
-      {/* Bottom Legend + Route Summary HUD */}
-      <div className="absolute inset-x-3 bottom-3 z-[400] flex flex-wrap items-end justify-between gap-2">
-        <div className="hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-[10px] font-bold text-slate-800 shadow-md backdrop-blur-xs sm:flex">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-green-600" /> Pickup
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Drop
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-xs bg-purple-600" /> Metro
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-xs bg-sky-600" /> BMTC
-          </span>
-        </div>
-
-        {routePlan && (
-          <div className="ml-auto flex-1 rounded-xl border border-slate-200 bg-white/95 p-3 text-slate-900 shadow-lg backdrop-blur-xs sm:max-w-md">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900">
+      {/* Bottom-Left Floating Route Summary Card */}
+      {routePlan && (
+        <div className="absolute bottom-3 left-3 z-10 max-w-[calc(100%-6rem)] sm:max-w-sm">
+          <div className="nb-card rounded-2xl bg-white/95 p-3 backdrop-blur-xs">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-display truncate text-xs font-extrabold text-[#18132B]">
                   {selectedRoute
                     ? `${selectedRoute.title} · ${selectedRoute.corridorCode}`
-                    : 'Road Network Route'}
+                    : 'Fastest Road Route'}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-700">
-                  <strong>{routePlan.distanceMetrics.roadDistanceKm} km</strong> road · Straight:{' '}
-                  <strong>{routePlan.distanceMetrics.straightLineDistanceKm} km</strong>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#4E4765]">
+                  <strong className="text-[#18132B]">
+                    {routePlan.distanceMetrics.roadDistanceKm} km
+                  </strong>
                   {selectedRoute
                     ? ` · ${selectedRoute.durationMins} min · ${
                         selectedRoute.fareInr === 0 ? 'Free' : `₹${selectedRoute.fareInr}`
                       }`
                     : ` · ~${routePlan.distanceMetrics.osrmDurationMins} min`}
                 </p>
-                {routePlan.distanceMetrics.isFallback && (
-                  <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
-                    Offline curvature fallback geometry (OSRM unreachable)
-                  </p>
-                )}
               </div>
               {selectedRoute && (
-                <div className="rounded-lg bg-emerald-600 px-2.5 py-1 text-right text-white">
-                  <p className="text-[9px] font-bold uppercase">CO₂ Saved</p>
+                <div className="shrink-0 rounded-xl border-2 border-[#18132B] bg-[#16a34a] px-2.5 py-1 text-right text-white">
+                  <p className="text-[9px] font-extrabold uppercase">CO₂ Saved</p>
                   <p className="text-xs font-extrabold">
-                    {selectedRoute.co2SavedVsCarKg.toFixed(2)} kg
+                    {selectedRoute.co2SavedVsCarKg.toFixed(1)} kg
                   </p>
                 </div>
               )}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

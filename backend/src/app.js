@@ -14,6 +14,7 @@ import routesRoutes from './routes/routesRoutes.js';
 import transitRoutes from './routes/transitRoutes.js';
 import environmentRoutes from './routes/environmentRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -94,6 +95,7 @@ export function createApp() {
   app.use('/api/transit', transitRoutes);
   app.use('/api/environment', environmentRoutes);
   app.use('/api/user', userRoutes);
+  app.use('/api/ai', aiRoutes);
 
   // 404 handler
   app.use((req, res) => {

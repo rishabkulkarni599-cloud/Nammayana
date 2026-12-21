@@ -67,13 +67,12 @@ export async function searchBengaluruPlaces(query, options = {}) {
   }
 }
 
-async function queryNominatimBengaluru(query, limit = 8) {
+async function queryNominatimBengaluru(query, limit = 10) {
   const params = new URLSearchParams({
-    q: `${query}, Bengaluru, Karnataka`,
+    q: query.toLowerCase().includes('karnataka') ? query : `${query}, Karnataka, India`,
     format: 'jsonv2',
     addressdetails: '1',
-    viewbox: BENGALURU_BOUNDS.viewbox,
-    bounded: '1',
+    viewbox: '77.15,13.55,78.15,12.50',
     limit: String(Math.max(1, limit)),
   });
 

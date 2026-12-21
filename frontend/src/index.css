@@ -1,28 +1,31 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Light-first Design Tokens for NammaYana */
+/* Neo-brutalist LocalPulse-inspired Design Tokens for NammaYana */
 :root,
 [data-theme="rapido-yellow"] {
-  --ny-bg: #f8fafc;
-  --ny-bg-tint: #fffdf0;
+  --ny-bg: #fff8eb;
+  --ny-bg-tint: #ffcc29;
   --ny-surface: #ffffff;
-  --ny-surface-muted: #f4f4f5;
-  --ny-text: #111827;
-  --ny-text-muted: #4b5563;
-  --ny-border: #e5e7eb;
-  --ny-primary: #ffd400;
-  --ny-primary-hover: #f5c400;
-  --ny-primary-text: #111827;
-  --ny-accent: #18181b;
-  --ny-accent-soft: #fef9c3;
-  --ny-accent-text: #854d0e;
-  --ny-header-bg: #ffffff;
-  --ny-header-text: #111827;
-  --ny-header-border: #e5e7eb;
-  --ny-route-line: #18181b;
-  --ny-route-casing: #ffd400;
+  --ny-surface-muted: #fff3d1;
+  --ny-text: #18132b;
+  --ny-text-muted: #4e4765;
+  --ny-border: #18132b;
+  --ny-primary: #ffcc29;
+  --ny-primary-hover: #f2be1a;
+  --ny-primary-text: #18132b;
+  --ny-accent: #2b50ec;
+  --ny-accent-soft: #e6ecff;
+  --ny-accent-text: #1e3ab8;
+  --ny-coral: #ff5a36;
+  --ny-header-bg: #ffcc29;
+  --ny-header-text: #18132b;
+  --ny-header-border: #18132b;
+  --ny-route-line: #2b50ec;
+  --ny-route-casing: #18132b;
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Kannada', sans-serif;
+  --font-body: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
 }
 
 [data-theme="eco-emerald"] {
@@ -88,6 +91,63 @@
   --ny-route-casing: #7c2d12;
 }
 
+[data-theme="light"] {
+  --ny-bg: #f8fafc;
+  --ny-bg-tint: #f1f5f9;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #f4f4f5;
+  --ny-text: #18132b;
+  --ny-text-muted: #475569;
+  --ny-border: #18132b;
+  --ny-primary: #ffcc29;
+  --ny-primary-hover: #f2be1a;
+  --ny-primary-text: #18132b;
+  --ny-accent: #2b50ec;
+  --ny-accent-soft: #e6ecff;
+  --ny-accent-text: #1e3ab8;
+  --ny-header-bg: #ffffff;
+  --ny-header-text: #18132b;
+  --ny-header-border: #18132b;
+}
+
+[data-theme="ocean-blue"] {
+  --ny-bg: #eff6ff;
+  --ny-bg-tint: #dbeafe;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #eff6ff;
+  --ny-text: #0f172a;
+  --ny-text-muted: #475569;
+  --ny-border: #1e3a8a;
+  --ny-primary: #2563eb;
+  --ny-primary-hover: #1d4ed8;
+  --ny-primary-text: #ffffff;
+  --ny-accent: #0ea5e9;
+  --ny-accent-soft: #dbeafe;
+  --ny-accent-text: #1e40af;
+  --ny-header-bg: #2563eb;
+  --ny-header-text: #ffffff;
+  --ny-header-border: #0f172a;
+}
+
+[data-theme="minimal-grey"] {
+  --ny-bg: #f4f4f5;
+  --ny-bg-tint: #e4e4e7;
+  --ny-surface: #ffffff;
+  --ny-surface-muted: #f4f4f5;
+  --ny-text: #18181b;
+  --ny-text-muted: #52525b;
+  --ny-border: #27272a;
+  --ny-primary: #3f3f46;
+  --ny-primary-hover: #27272a;
+  --ny-primary-text: #ffffff;
+  --ny-accent: #18181b;
+  --ny-accent-soft: #e4e4e7;
+  --ny-accent-text: #18181b;
+  --ny-header-bg: #e4e4e7;
+  --ny-header-text: #18181b;
+  --ny-header-border: #27272a;
+}
+
 [data-theme="midnight-dark"] {
   --ny-bg: #0b1120;
   --ny-bg-tint: #111827;
@@ -143,7 +203,61 @@
   background-color: var(--ny-primary-hover);
 }
 
-.leaflet-container {
-  font-family: 'Inter', system-ui, sans-serif;
-  z-index: 1;
+.font-display {
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Inter', sans-serif);
+}
+
+.nb-card {
+  border: 2.5px solid #18132b;
+  box-shadow: 4px 4px 0px #18132b;
+}
+
+.nb-card-lg {
+  border: 2.5px solid #18132b;
+  box-shadow: 6px 6px 0px #18132b;
+}
+
+.nb-btn {
+  border: 2px solid #18132b;
+  box-shadow: 2px 2px 0px #18132b;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.nb-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #18132b;
+}
+
+.nb-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #18132b;
+}
+
+.snap-map-container {
+  border: 2.5px solid #18132b;
+  border-radius: 28px;
+  box-shadow: 6px 6px 0px #18132b;
+  overflow: hidden;
+  background-color: #f3ecdd;
+}
+
+.snap-pin-wrap {
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+
+.snap-pin-wrap:hover,
+.snap-pin-wrap.is-selected {
+  transform: translateY(-4px) scale(1.06);
+  z-index: 20 !important;
+}
+
+.maplibregl-map {
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 8px 0 0 0 !important;
 }

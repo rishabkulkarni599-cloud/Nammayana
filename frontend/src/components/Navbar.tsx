@@ -7,7 +7,6 @@ import {
   Check,
   ChevronDown,
   Compass,
-  Globe,
   Home,
   Leaf,
   Map as MapIcon,
@@ -16,10 +15,8 @@ import {
   Radio,
   Settings,
   TrainFront,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
-import { BENGALURU_HUBS, LANGUAGES, t } from '../utils/i18n';
+import { t } from '../utils/i18n';
 import { THEMES, type ThemeId } from '../utils/themes';
 import type { AppTab, CoordinatesPoint, Corridor, LanguageCode } from '../types/transit';
 
@@ -46,21 +43,13 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   onSelectTab,
-  selectedHub,
-  onSelectHub,
   language,
-  onChangeLanguage,
-  voiceMuted,
-  onToggleVoice,
   themeId,
   onChangeTheme,
   onOpenSettings,
   onOpenSos,
   backendStatus,
-  backendLatency,
   onRetryHealth,
-  presets,
-  onSelectCorridor,
 }) => {
   const [themeOpen, setThemeOpen] = useState(false);
   const themeMenuRef = useRef<HTMLDivElement>(null);
@@ -74,8 +63,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
-
-  const currentTheme = THEMES.find((th) => th.id === themeId) || THEMES[0];
 
   const desktopTabs: { id: AppTab; label: string; icon: React.ReactNode }[] = [
     { id: 'home', label: t(language, 'home'), icon: <Home className="h-3.5 w-3.5" /> },
@@ -101,55 +88,24 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--ny-header-border)] bg-[var(--ny-header-bg)] text-[var(--ny-header-text)] shadow-xs">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
-          {/* Brand + Hub Quick-Selector */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onSelectTab('home')}
-              className="flex items-center gap-2.5 text-left"
-            >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ny-primary)] text-[var(--ny-primary-text)] shadow-xs">
-                <Compass className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-extrabold tracking-tight text-[var(--ny-text)]">
-                    NammaYana
-                  </span>
-                  <span className="hidden rounded-full bg-[var(--ny-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ny-accent-text)] sm:inline">
-                    ನಮ್ಮ ಬೆಂಗಳೂರು
-                  </span>
-                </div>
-                <p className="hidden text-[10px] text-[var(--ny-text-muted)] xl:block">
-                  {t(language, 'subtitle')}
-                </p>
-              </div>
-            </button>
-
-            <div className="hidden items-center gap-1.5 rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface-muted)] px-2.5 py-1 xl:flex">
-              <span className="text-[11px] font-bold text-[var(--ny-text-muted)]">Hub:</span>
-              <select
-                aria-label="Select Bengaluru Hub"
-                value={selectedHub.name}
-                onChange={(e) => {
-                  const found = BENGALURU_HUBS.find((h) => h.name === e.target.value);
-                  if (found) onSelectHub(found);
-                }}
-                className="max-w-[165px] bg-transparent text-xs font-semibold text-[var(--ny-text)] outline-none [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-900 dark:[&>option]:text-white"
-              >
-                {BENGALURU_HUBS.map((hub) => (
-                  <option key={hub.name} value={hub.name}>
-                    {hub.name}
-                  </option>
-                ))}
-              </select>
+      <header className="sticky top-0 z-40 border-b-[2.5px] border-[#18132B] bg-[#FFCC29] text-[#18132B]">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Brand */}
+          <button
+            type="button"
+            onClick={() => onSelectTab('home')}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <div className="nb-btn flex h-9 w-9 items-center justify-center rounded-xl bg-[#18132B] text-[#FFCC29]">
+              <Compass className="h-5 w-5" />
             </div>
-          </div>
+            <span className="font-display text-xl font-extrabold tracking-tight text-[#18132B]">
+              nammayana<span className="text-[#FF5A36]">.</span>
+            </span>
+          </button>
 
-          {/* Core 6 Desktop Tabs */}
-          <nav className="hidden items-center gap-1 rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface-muted)] p-1 lg:flex">
+          {/* Clean Pill Navigation */}
+          <nav className="hidden items-center gap-1 rounded-full border-2 border-[#18132B] bg-white p-1 shadow-[3px_3px_0px_#18132B] lg:flex">
             {desktopTabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -157,10 +113,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                     active
-                      ? 'bg-[var(--ny-primary)] text-[var(--ny-primary-text)] shadow-2xs'
-                      : 'text-[var(--ny-text-muted)] hover:bg-[var(--ny-surface)] hover:text-[var(--ny-text)]'
+                      ? 'bg-[#18132B] text-[#FFCC29]'
+                      : 'text-[#18132B] hover:bg-[#FFF3D1]'
                   }`}
                 >
                   {tab.icon}
@@ -170,34 +126,24 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Right Utility Controls + Theme Switcher */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Theme Switcher Dropdown */}
-            <div ref={themeMenuRef} className="relative">
+          {/* Right Utility Controls */}
+          <div className="flex items-center gap-2">
+            {/* Theme Switcher */}
+            <div ref={themeMenuRef} className="relative hidden sm:block">
               <button
                 type="button"
                 onClick={() => setThemeOpen((o) => !o)}
                 aria-expanded={themeOpen}
                 aria-label="Choose Color Theme"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--ny-text)] shadow-2xs transition hover:bg-[var(--ny-surface-muted)]"
+                className="nb-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-[#18132B]"
               >
                 <Palette className="h-3.5 w-3.5" />
-                <span className="flex items-center gap-0.5">
-                  {currentTheme.previewColors.slice(0, 2).map((c) => (
-                    <span
-                      key={c}
-                      className="h-2.5 w-2.5 rounded-full border border-black/15"
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </span>
-                <span className="hidden sm:inline">{currentTheme.name}</span>
                 <ChevronDown className="h-3 w-3 opacity-70" />
               </button>
 
               {themeOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-[var(--ny-border)] bg-[var(--ny-surface)] p-2 shadow-xl">
-                  <p className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--ny-text-muted)]">
+                <div className="nb-card-lg absolute right-0 z-50 mt-2 w-64 rounded-2xl bg-white p-2">
+                  <p className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#4E4765]">
                     Select App Theme
                   </p>
                   <div className="mt-1 space-y-1">
@@ -213,16 +159,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                           }}
                           className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
                             selected
-                              ? 'bg-[var(--ny-primary)] text-[var(--ny-primary-text)]'
-                              : 'hover:bg-[var(--ny-surface-muted)] text-[var(--ny-text)]'
+                              ? 'bg-[#FFCC29] text-[#18132B]'
+                              : 'hover:bg-[#FFF3D1] text-[#18132B]'
                           }`}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex min-w-0 items-center gap-2.5">
                             <span className="flex shrink-0 items-center gap-0.5">
                               {th.previewColors.map((hex) => (
                                 <span
                                   key={hex}
-                                  className="inline-block h-3.5 w-3.5 rounded-full border border-slate-300 shadow-2xs"
+                                  className="inline-block h-3.5 w-3.5 rounded-full border border-[#18132B]/30"
                                   style={{ backgroundColor: hex }}
                                 />
                               ))}
@@ -241,60 +187,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
-            {/* Backend Health Pill */}
+            {/* Backend Status */}
             <button
               type="button"
               onClick={onRetryHealth}
               title="Backend connection status"
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+              className={`nb-btn hidden items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold sm:inline-flex ${
                 backendStatus === 'online'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  ? 'bg-emerald-100 text-emerald-900'
                   : backendStatus === 'waking'
-                    ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-red-200 bg-red-50 text-red-800'
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-red-100 text-red-900'
               }`}
             >
               <Activity className={`h-3 w-3 ${backendStatus === 'waking' ? 'animate-spin' : ''}`} />
-              <span className="hidden md:inline">
+              <span>
                 {backendStatus === 'online'
-                  ? `Live${backendLatency ? ` ${backendLatency}ms` : ''}`
+                  ? `Live`
                   : backendStatus === 'waking'
                     ? 'Waking...'
                     : 'Offline'}
               </span>
             </button>
 
-            {/* Language Selector */}
-            <div className="hidden items-center gap-1 rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface-muted)] px-2 py-1 md:flex">
-              <Globe className="h-3.5 w-3.5 text-[var(--ny-text-muted)]" />
-              <select
-                aria-label="Select Interface Language"
-                value={language}
-                onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-                className="bg-transparent text-xs font-semibold text-[var(--ny-text)] outline-none [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-900 dark:[&>option]:text-white"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.native}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleVoice}
-              title={voiceMuted ? 'Unmute Voice Guidance' : 'Mute Voice Guidance'}
-              className="rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface)] p-1.5 text-[var(--ny-text)] hover:bg-[var(--ny-surface-muted)]"
-            >
-              {voiceMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </button>
-
             <button
               type="button"
               onClick={onOpenSettings}
-              title="Application & Accessibility Settings"
-              className="rounded-xl border border-[var(--ny-border)] bg-[var(--ny-surface)] p-1.5 text-[var(--ny-text)] hover:bg-[var(--ny-surface-muted)]"
+              title="Settings"
+              className="nb-btn rounded-full bg-white p-2 text-[#18132B]"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -302,53 +222,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenSos}
-              className="inline-flex items-center gap-1 rounded-xl bg-red-600 px-2.5 py-1.5 text-xs font-extrabold text-white shadow-2xs hover:bg-red-700"
+              className="nb-btn inline-flex items-center gap-1 rounded-full bg-[#FF5A36] px-3 py-1.5 text-xs font-extrabold text-white"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
               SOS
             </button>
-          </div>
-        </div>
-
-        {/* Clean Light Sub-Header Strip: Deep Views + Preset Corridors */}
-        <div className="border-t border-[var(--ny-border)] bg-[var(--ny-bg-tint)] px-3 py-1.5 sm:px-5">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 text-[11px]">
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="shrink-0 font-extrabold uppercase tracking-wider text-[var(--ny-text-muted)]">
-                Quick Corridors:
-              </span>
-              {presets.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => onSelectCorridor(c)}
-                  className="shrink-0 rounded-full border border-[var(--ny-border)] bg-[var(--ny-surface)] px-2.5 py-0.5 font-semibold text-[var(--ny-text)] transition hover:border-[var(--ny-accent)] hover:bg-[var(--ny-primary)] hover:text-[var(--ny-primary-text)]"
-                >
-                  {c.code}: {c.originName.split('(')[0].trim()} →{' '}
-                  {c.destinationName.split('(')[0].trim()}
-                </button>
-              ))}
-            </div>
-
-            <div className="hidden items-center gap-1.5 md:flex">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ny-text-muted)]">
-                Explore:
-              </span>
-              {(['bmtc', 'metro', 'rides'] as AppTab[]).map((subTab) => (
-                <button
-                  key={subTab}
-                  type="button"
-                  onClick={() => onSelectTab(subTab)}
-                  className={`rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition ${
-                    activeTab === subTab
-                      ? 'bg-[var(--ny-primary)] text-[var(--ny-primary-text)]'
-                      : 'border border-[var(--ny-border)] bg-[var(--ny-surface)] text-[var(--ny-text)] hover:bg-[var(--ny-surface-muted)]'
-                  }`}
-                >
-                  {subTab.toUpperCase()}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </header>

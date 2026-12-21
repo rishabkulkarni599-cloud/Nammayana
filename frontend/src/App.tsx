@@ -20,6 +20,7 @@ import { EcoImpactHub, type LocalEcoStats } from './components/EcoImpactHub';
 import { NearbyRadarSection } from './components/NearbyRadarSection';
 import { BmtcLiveSection, NammaMetroSection, PrivateRidesSection } from './components/SpecializedModeViews';
 import { SettingsModal, SosModal } from './components/Modals';
+import { AiAssistant } from './components/AiAssistant';
 import { BENGALURU_HUBS } from './utils/i18n';
 import { applyThemeToDocument, loadSavedTheme, type ThemeId } from './utils/themes';
 import type {
@@ -354,45 +355,179 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1440px] px-3 pt-4 sm:px-5">
+      <main className="mx-auto w-full max-w-[1440px] px-4 pt-5 sm:px-6">
         {activeTab === 'home' && (
-          <div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
-            <div className="order-2 min-w-0 lg:order-1">
-              <RoutePlanner
-                language={language}
-                voiceMuted={voiceMuted}
-                origin={origin}
-                destination={destination}
-                onOriginChange={setOrigin}
-                onDestinationChange={setDestination}
-                onSwap={handleSwap}
-                filter={filter}
-                onFilterChange={handleFilterChange}
-                stepFreeOnly={stepFreeOnly}
-                onStepFreeChange={handleStepFreeChange}
-                pickMode={pickMode}
-                onTogglePickMode={(m) => setPickMode((prev) => (prev === m ? null : m))}
-                onPlan={() => executePlan(origin, destination, filter, stepFreeOnly)}
-                loading={planning}
-                error={planError}
-                routePlan={routePlan}
-                selectedRouteId={selectedRouteId}
-                onSelectRoute={(r) => setSelectedRouteId(r.id)}
-                onCompleteTrip={handleCompleteTrip}
-                onOpenFullMap={() => setActiveTab('map')}
-              />
-            </div>
+          <div className="space-y-8">
+            {/* Simple Neo-Brutalist Hero + 3D Snap Map */}
+            <section className="nb-card-lg rounded-[32px] bg-[#FFCC29] p-5 sm:p-7">
+              <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+                <div className="space-y-4">
+                  <div className="nb-btn inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-xs font-extrabold text-[#18132B]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span>Near {selectedHub.name.split('(')[0].trim()} · Bengaluru Live</span>
+                  </div>
 
-            <div className="order-1 min-w-0 space-y-4 lg:sticky lg:top-28 lg:order-2">
-              <TransitMap
-                origin={origin}
-                destination={destination}
-                routePlan={routePlan}
-                selectedRoute={selectedRoute}
-                pickMode={pickMode}
-                onMapPick={handleMapPick}
-              />
-            </div>
+                  <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#18132B] sm:text-5xl">
+                    Your city,
+                    <br />
+                    in motion<span className="text-[#FF5A36]">.</span>
+                  </h1>
+
+                  <p className="max-w-md text-sm font-medium text-[#18132B]/80 sm:text-base">
+                    Simple transit hub for Bengaluru. Pick a category below or jump straight into the 3D map.
+                  </p>
+
+                  {/* Quick Actions */}
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('map')}
+                      className="nb-btn inline-flex items-center gap-2 rounded-full bg-[#18132B] px-5 py-2.5 text-sm font-extrabold text-[#FFCC29]"
+                    >
+                      Open 3D Map
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('transport')}
+                      className="nb-btn inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-[#18132B]"
+                    >
+                      Plan a Route
+                    </button>
+                  </div>
+
+                  {/* Quick Corridor Chips */}
+                  {presets.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#18132B]/70">
+                        Try:
+                      </span>
+                      {presets.slice(0, 4).map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => handleSelectCorridor(c)}
+                          className="nb-btn rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#18132B]"
+                        >
+                          {c.originName.split('(')[0].trim()} → {c.destinationName.split('(')[0].trim()}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <TransitMap
+                    origin={origin}
+                    destination={destination}
+                    routePlan={routePlan}
+                    selectedRoute={selectedRoute}
+                    pickMode={pickMode}
+                    onMapPick={handleMapPick}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Clean Category Grid */}
+            <section className="space-y-4">
+              <div>
+                <h2 className="font-display text-2xl font-extrabold text-[#18132B] sm:text-3xl">
+                  Browse by category
+                </h2>
+                <p className="text-sm font-medium text-[#4E4765]">
+                  Everything is separated into simple views so the home page stays clean.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    id: 'transport' as AppTab,
+                    emoji: '🧭',
+                    title: 'Routes & Planner',
+                    desc: 'Search corridors, compare fares & operators.',
+                    badge: 'Corridors',
+                    bg: 'bg-[#E6ECFF]',
+                  },
+                  {
+                    id: 'bmtc' as AppTab,
+                    emoji: '🚌',
+                    title: 'BMTC Buses',
+                    desc: 'Live bus routes, stops & Vajra airport lines.',
+                    badge: 'City Bus',
+                    bg: 'bg-[#FFF3D1]',
+                  },
+                  {
+                    id: 'metro' as AppTab,
+                    emoji: '🚇',
+                    title: 'Namma Metro',
+                    desc: 'Purple & Green line stations and fares.',
+                    badge: 'Rail',
+                    bg: 'bg-[#F3E8FF]',
+                  },
+                  {
+                    id: 'rides' as AppTab,
+                    emoji: '🛺',
+                    title: 'Private Rides',
+                    desc: 'Auto, cab & bike-taxi fare estimates.',
+                    badge: 'On-Demand',
+                    bg: 'bg-[#FFE6DF]',
+                  },
+                  {
+                    id: 'fleet' as AppTab,
+                    emoji: '📡',
+                    title: 'Live Fleet',
+                    desc: 'Real-time vehicle telemetry across the city.',
+                    badge: 'Live',
+                    bg: 'bg-[#E0F2FE]',
+                  },
+                  {
+                    id: 'nearby' as AppTab,
+                    emoji: '📍',
+                    title: 'Nearby Radar',
+                    desc: 'Closest Metro stations & bus stands to you.',
+                    badge: 'Radar',
+                    bg: 'bg-[#DCFCE7]',
+                  },
+                  {
+                    id: 'environment' as AppTab,
+                    emoji: '🌿',
+                    title: 'Eco Impact',
+                    desc: 'Track CO₂ and money saved on every trip.',
+                    badge: `${ecoStats.co2SavedKg.toFixed(1)} kg saved`,
+                    bg: 'bg-[#ECFDF5]',
+                  },
+                  {
+                    id: 'map' as AppTab,
+                    emoji: '🗺️',
+                    title: 'Full 3D Map',
+                    desc: 'Tilt, spin & explore Bengaluru in 3D.',
+                    badge: 'MapLibre',
+                    bg: 'bg-white',
+                  },
+                ].map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveTab(cat.id)}
+                    className={`nb-card group flex flex-col items-start gap-3 rounded-3xl ${cat.bg} p-5 text-left transition hover:-translate-y-1`}
+                  >
+                    <div className="flex w-full items-center justify-between">
+                      <span className="text-3xl">{cat.emoji}</span>
+                      <span className="rounded-full border-2 border-[#18132B] bg-white px-2.5 py-0.5 text-[10px] font-extrabold text-[#18132B]">
+                        {cat.badge}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-lg font-extrabold text-[#18132B]">
+                        {cat.title}
+                      </h3>
+                      <p className="mt-1 text-xs font-medium text-[#4E4765]">{cat.desc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 
@@ -409,11 +544,36 @@ export function App() {
         )}
 
         {activeTab === 'transport' && (
-          <TransportDirectory
-            corridors={allCorridors}
-            operators={operators}
-            onSelectCorridor={handleSelectCorridor}
-          />
+          <div className="space-y-6">
+            <RoutePlanner
+              language={language}
+              voiceMuted={voiceMuted}
+              origin={origin}
+              destination={destination}
+              onOriginChange={setOrigin}
+              onDestinationChange={setDestination}
+              onSwap={handleSwap}
+              filter={filter}
+              onFilterChange={handleFilterChange}
+              stepFreeOnly={stepFreeOnly}
+              onStepFreeChange={handleStepFreeChange}
+              pickMode={pickMode}
+              onTogglePickMode={(m) => setPickMode((prev) => (prev === m ? null : m))}
+              onPlan={() => executePlan(origin, destination, filter, stepFreeOnly)}
+              loading={planning}
+              error={planError}
+              routePlan={routePlan}
+              selectedRouteId={selectedRouteId}
+              onSelectRoute={(r) => setSelectedRouteId(r.id)}
+              onCompleteTrip={handleCompleteTrip}
+              onOpenFullMap={() => setActiveTab('map')}
+            />
+            <TransportDirectory
+              corridors={allCorridors}
+              operators={operators}
+              onSelectCorridor={handleSelectCorridor}
+            />
+          </div>
         )}
 
         {activeTab === 'fleet' && (
@@ -476,6 +636,8 @@ export function App() {
         currentCenter={origin || selectedHub}
         clientId={clientId}
       />
+
+      <AiAssistant language={language} voiceMuted={voiceMuted} />
     </div>
   );
 }
